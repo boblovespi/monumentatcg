@@ -35,6 +35,7 @@ public class MonumentatcgClient implements ClientModInitializer
 	private final HashMap<String, Game> games = new HashMap<>();
 	@Nullable
 	private static Game currentGame;
+	private boolean hideCurrentGame = false;
 	private static int scrollPos = 0;
 
 	private final KeyMapping hideGameKeybind = KeyBindingHelper.registerKeyBinding(
@@ -62,12 +63,12 @@ public class MonumentatcgClient implements ClientModInitializer
 	private void onEndTick(Minecraft minecraft)
 	{
 		while (hideGameKeybind.consumeClick())
-			currentGame = null;
+			hideCurrentGame = true;
 	}
 
 	private void drawHudElements(GuiGraphics graphics, float delta)
 	{
-		if (currentGame == null)
+		if (currentGame == null || hideCurrentGame)
 			return;
 		var minecraft = Minecraft.getInstance();
 		var font = minecraft.font;
@@ -102,7 +103,7 @@ public class MonumentatcgClient implements ClientModInitializer
 			var msg = msgs.remove(msgs.size() - 1);
 			var y1 = y - (linesRendered + 1) * lineHeight;
 			graphics.fill(x - INDENT, y1, x + WIDTH, y1 + lineHeight, bgColor);
-			graphics.drawString(font, msg, x, y1, 0xffffff, false);
+			graphics.drawString(font, msg, x, y1, 0xffffff, true);
 			if (mouseY >= y1 && mouseY <= y1 + lineHeight && mouseX >= x && mouseX <= x + WIDTH)
 				hover = font.getSplitter().componentStyleAtWidth(msg, (int) (mouseX - x));
 			linesRendered++;
@@ -157,6 +158,7 @@ public class MonumentatcgClient implements ClientModInitializer
 			games.put(game.id(), game);
 			currentGame = game;
 			scrollPos = 0;
+			hideCurrentGame = false;
 		}
 		else if (turn.find())
 		{
@@ -171,6 +173,7 @@ public class MonumentatcgClient implements ClientModInitializer
 				currentGame.turn = turnnum;
 				currentGame.turnPhase = phase;
 				currentGame.isP1 = isP1;
+				hideCurrentGame = false;
 			}
 		}
 		else if (goesFirst.find())
@@ -181,6 +184,7 @@ public class MonumentatcgClient implements ClientModInitializer
 				currentGame.isP1 = username.equals(currentGame.p1);
 			}
 			scrollPos = 0;
+			hideCurrentGame = false;
 		}
 		else if (spectating.find())
 		{
@@ -194,6 +198,7 @@ public class MonumentatcgClient implements ClientModInitializer
 				existing = game;
 			}
 			currentGame = existing;
+			hideCurrentGame = false;
 		}
 		else if (msg.contains("You stopped spectating."))
 		{
@@ -212,6 +217,7 @@ public class MonumentatcgClient implements ClientModInitializer
 			currentGame.messages.add(c);
 			if (scrollPos > 0)
 				scrollPos++;
+			hideCurrentGame = false;
 		}
 
 		return false;

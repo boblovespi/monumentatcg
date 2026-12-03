@@ -14,7 +14,10 @@
 	"environment": "client",
 	"entrypoints": {
 		"client": ["boblovespi.monumentatcg.client.MonumentatcgClient"],
-		"main": ["boblovespi.monumentatcg.Monumentatcg"]
+		"main": ["boblovespi.monumentatcg.Monumentatcg"],
+		"modmenu": [
+			"boblovespi.monumentatcg.client.ModMenuHandler"
+		]
 	},
 	
 	"mixins": [
