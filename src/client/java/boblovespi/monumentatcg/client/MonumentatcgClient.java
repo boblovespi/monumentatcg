@@ -1,9 +1,13 @@
 package boblovespi.monumentatcg.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -12,6 +16,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -32,6 +37,9 @@ public class MonumentatcgClient implements ClientModInitializer
 	private static Game currentGame;
 	private static int scrollPos = 0;
 
+	private final KeyMapping hideGameKeybind = KeyBindingHelper.registerKeyBinding(
+			new KeyMapping("key.monumentatcg.hide_game", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_SEMICOLON, "key.monumentatcg.category"));
+
 	public static boolean scroll(double sy, boolean shiftDown)
 	{
 		if (currentGame == null)
@@ -48,6 +56,13 @@ public class MonumentatcgClient implements ClientModInitializer
 	{
 		HudRenderCallback.EVENT.register(this::drawHudElements);
 		ClientReceiveMessageEvents.ALLOW_GAME.register(this::onServerChat);
+		ClientTickEvents.END_CLIENT_TICK.register(this::onEndTick);
+	}
+
+	private void onEndTick(Minecraft minecraft)
+	{
+		while (hideGameKeybind.consumeClick())
+			currentGame = null;
 	}
 
 	private void drawHudElements(GuiGraphics graphics, float delta)
