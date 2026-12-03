@@ -4,6 +4,7 @@
 	"package": "boblovespi.monumentatcg.mixin.client",
 	"compatibilityLevel": "JAVA_17",
 	"client": [
+		"ChatScreenMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -29,7 +29,7 @@ public final class Game
 		{
 			var p = p2;
 			p2 = p1;
-			p1 = p2;
+			p1 = p;
 		}
 		return new Game(p1, p2, new ArrayList<>());
 	}
