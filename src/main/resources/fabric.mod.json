@@ -1,0 +1,32 @@
+{
+	"schemaVersion": 1,
+	"id": "monumentatcg",
+	"version": "${version}",
+	
+	"name": "MonumentaTCG",
+	"description": "",
+	"authors": [],
+	"contact": {},
+	
+	"license": "GPL-3.0",
+	"icon": "assets/monumentatcg/icon.png",
+	
+	"environment": "client",
+	"entrypoints": {
+		"client": ["boblovespi.monumentatcg.client.MonumentatcgClient"],
+		"main": ["boblovespi.monumentatcg.Monumentatcg"]
+	},
+	
+	"mixins": [
+		"monumentatcg.mixins.json", {
+			"config": "monumentatcg.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	
+	"depends": {
+		"fabricloader": ">=0.19.3",
+		"fabric-api": "*",
+		"minecraft": "${minecraft_version}"
+	}
+}
