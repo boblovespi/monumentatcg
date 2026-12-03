@@ -1,7 +1,9 @@
-{  "monumentatcg.config.name": "Config",
-"monumentatcg.config.width.name": "Width",
-"monumentatcg.config.width.tooltip": "The width of the TCG log, in pixels.",
-"monumentatcg.config.max_lines.name": "Max Lines",
-"monumentatcg.config.max_lines.tooltip": "The maximum number of lines to display in the TCG log at any one time."
-
+{
+	"monumentatcg.config.name": "Config",
+	"monumentatcg.config.width.name": "Width",
+	"monumentatcg.config.width.tooltip": "The width of the TCG log, in pixels.",
+	"monumentatcg.config.max_lines.name": "Max Lines",
+	"monumentatcg.config.max_lines.tooltip": "The maximum number of lines to display in the TCG log at any one time.",
+	"key.monumentatcg.hide_game": "Hide current game",
+	"key.monumentatcg.category": "Monument TCG"
 }
