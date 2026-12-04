@@ -127,7 +127,7 @@ public class MonumentatcgClient implements ClientModInitializer
 
 		y = y - viewportHeight - lineHeight;
 		graphics.fill(x - INDENT, y - 1, x + WIDTH, y + lineHeight, bgColor);
-		graphics.drawString(font, "[Turn %s] %s's %s Phase".formatted(currentGame.turn, currentGame.player(), currentGame.phase()), x, y, 0xffffffff, true);
+		graphics.drawString(font, Component.translatable("monumentatcg.ui.turn", currentGame.turn, currentGame.player(), currentGame.phase()), x, y, 0xffffffff, true);
 
 		// tooltip
 		if (shouldShowTooltip)

@@ -7,5 +7,6 @@
 	"key.monumentatcg.hide_game": "Hide current game",
 	"key.monumentatcg.category": "Monument TCG",
 	"monumentatcg.msg.stopped_spectating": "Stopped spectating.",
-	"monumentatcg.msg.turn": "[Turn %s] %s's turn."
+	"monumentatcg.msg.turn": "[Turn %s] %s's turn.",
+	"monumentatcg.ui.turn": "[Turn %s] %s's %s Phase"
 }
