@@ -1,27 +1,40 @@
 package boblovespi.monumentatcg.client;
 
+import boblovespi.monumentatcg.Monumentatcg;
+import boblovespi.monumentatcg.client.card.Card;
+import boblovespi.monumentatcg.client.card.CardCost;
+import boblovespi.monumentatcg.client.card.CardTypes;
+import boblovespi.monumentatcg.mixin.client.AbstractContainerScreenAccessor;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Locale;
+import java.util.function.Function;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 public class MonumentatcgClient implements ClientModInitializer
 {
@@ -29,6 +42,7 @@ public class MonumentatcgClient implements ClientModInitializer
 	public static final Pattern START_GAME_REGEX = Pattern.compile("(?<u1>[A-Za-z0-9_]+) versus (?<u2>[A-Za-z0-9_]+)!");
 	public static final Pattern GOES_FIRST_REGEX = Pattern.compile("(?<username>[A-Za-z0-9_]+) goes first\\.");
 	public static final Pattern SPECTATING_REGEX = Pattern.compile("You are now spectating (?<u1>[A-Za-z0-9_]+) vs (?<u2>[A-Za-z0-9_]+)\\.");
+	public static final Pattern COST_REGEX = Pattern.compile("[\u2460-\u24ff]+");
 	public static final int WIDTH = 260;
 	public static final int MAX_LINES = 32;
 	public static final int INDENT = 4;
@@ -58,6 +72,124 @@ public class MonumentatcgClient implements ClientModInitializer
 		HudRenderCallback.EVENT.register(this::drawHudElements);
 		ClientReceiveMessageEvents.ALLOW_GAME.register(this::onServerChat);
 		ClientTickEvents.END_CLIENT_TICK.register(this::onEndTick);
+		ScreenEvents.AFTER_INIT.register((c, s, w, h) -> {
+			if (s instanceof ContainerScreen)
+				ScreenEvents.afterRender(s).register(this::drawDeckOverlay);
+		});
+	}
+
+	private void drawDeckOverlay(Screen screen, GuiGraphics graphics, int mouseX, int mouseY, float delta)
+	{
+		var container = (ContainerScreen) screen;
+		var inv = container.getMenu().getContainer();
+		var edlItem = inv.getItem(5);
+		if (!(edlItem.is(Items.WRITABLE_BOOK) && edlItem.getDisplayName().getString().contains("Export Deck List")))
+			return;
+
+		var cards = new ArrayList<Card>();
+		// collect card data
+		for (int i = 9; i < 54; i++)
+		{
+			var card = inv.getItem(i);
+			if (!card.is(Items.WAYFINDER_ARMOR_TRIM_SMITHING_TEMPLATE))
+				continue;
+			var displayTag = card.getTagElement("display");
+			if (displayTag == null)
+				continue;
+			var lores = displayTag.getList("Lore", 8);
+			if (lores.size() < 2)
+				continue;
+			var costTypeLine = Component.Serializer.fromJson(lores.getString(1)).getString();
+			// System.out.println("START" + costTypeLine + "END");
+			if (costTypeLine.contains("Check Card Storage."))
+				continue;
+			var type = costTypeLine.contains("Mob") ? CardTypes.MOB : costTypeLine.contains("Artifact") ? CardTypes.ARTIFACT : CardTypes.SPELL;
+			// parse cost string
+			var matcher = COST_REGEX.matcher(costTypeLine);
+			if (!matcher.find())
+			{
+				Monumentatcg.LOGGER.warn("card {} has malformed string {} with unknown cost", card.getDisplayName().getString(), costTypeLine);
+				continue;
+			}
+			var costString = Normalizer.normalize(matcher.group(), Normalizer.Form.NFKD).toCharArray();
+			var nihilo = 0;
+			var fire = 0;
+			var water = 0;
+			var earth = 0;
+			var air = 0;
+			var light = 0;
+			var dark = 0;
+			for (char c : costString)
+			{
+				if (Character.isDigit(c))
+					nihilo = nihilo * 10 + (c - '0');
+				else
+				{
+					switch (c)
+					{
+						case 'F' -> fire++;
+						case 'W' -> water++;
+						case 'E' -> earth++;
+						case 'A' -> air++;
+						case 'L' -> light++;
+						case 'D' -> dark++;
+						case 'O' -> nihilo = 0;
+						default -> Monumentatcg.LOGGER.warn("card {} has malformed cost string {} with unknown cost char {}\ncosttypeline: {}", card.getDisplayName().getString(),
+								costString, c,
+								costTypeLine);
+					}
+				}
+			}
+			var cost = new CardCost(nihilo, fire, water, earth, air, light, dark);
+			cards.add(new Card(card.getDisplayName().getString(), type, cost));
+		}
+
+		var typeCounts = cards.stream().collect(Collectors.groupingBy(Card::type, () -> new EnumMap<>(CardTypes.class), Collectors.counting()));
+		var costCounts = cards.stream().map(c -> c.cost().cost()).collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
+
+		var typeHisto = new Histo(typeCounts.entrySet().stream().map(e -> new HistoEntry(e.getKey().name, Math.toIntExact(e.getValue()), e.getKey().color)).toList());
+		var costHistoEntries = new ArrayList<HistoEntry>();
+		for (int i = 0; i < 21; i++)
+		{
+			if (costCounts.isEmpty())
+				break;
+			if (!costCounts.containsKey(i))
+			{
+				costHistoEntries.add(new HistoEntry(i + "", 0, 0xffffff));
+				continue;
+			}
+			var costI = costCounts.remove(i);
+			costHistoEntries.add(new HistoEntry(i + "", Math.toIntExact(costI), 0xffffff));
+		}
+		var costHisto = new Histo(costHistoEntries);
+
+		// drawing
+		var containerAccessor = (AbstractContainerScreenAccessor) container;
+		var x = containerAccessor.getLeftPos();
+		var y = containerAccessor.getTopPos();
+		var w = screen.width;
+		var h = screen.height;
+		var font = Minecraft.getInstance().font;
+		var lineHeight = font.lineHeight;
+		graphics.pose().pushPose();
+		{
+			graphics.pose().translate(x, y + 17, 0);
+			// type histo
+			var msg = Component.translatable("monumentatcg.ui.cards_by_type");
+			var textWidth = font.width(msg);
+			graphics.drawString(font, msg, -textWidth - 4, 0, 0xffffff, true);
+			graphics.pose().translate(0, lineHeight, 0);
+			typeHisto.draw(graphics, font);
+
+			// cost histo
+			graphics.pose().translate(0, lineHeight * 4, 0);
+			msg = Component.translatable("monumentatcg.ui.cards_by_cost");
+			textWidth = font.width(msg);
+			graphics.drawString(font, msg, -textWidth - 4, 0, 0xffffff, true);
+			graphics.pose().translate(0, lineHeight, 0);
+			costHisto.draw(graphics, font);
+		}
+		graphics.pose().popPose();
 	}
 
 	private void onEndTick(Minecraft minecraft)
@@ -143,7 +275,7 @@ public class MonumentatcgClient implements ClientModInitializer
 		if (!msg.startsWith("[RS] "))
 			return true;
 		msg = msg.substring(5);
-		System.out.println(msg);
+		Monumentatcg.LOGGER.info(msg);
 
 		var startGame = START_GAME_REGEX.matcher(msg);
 		var turn = TURN_REGEX.matcher(msg);

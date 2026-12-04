@@ -8,5 +8,7 @@
 	"key.monumentatcg.category": "Monument Runestone Chat",
 	"monumentatcg.msg.stopped_spectating": "Stopped spectating.",
 	"monumentatcg.msg.turn": "[Turn %s] %s's turn.",
-	"monumentatcg.ui.turn": "[Turn %s] %s's %s Phase"
+	"monumentatcg.ui.turn": "[Turn %s] %s's %s Phase",
+	"monumentatcg.ui.cards_by_type": "Cards by Type:",
+	"monumentatcg.ui.cards_by_cost": "Cards by Cost:"
 }
