@@ -10,5 +10,6 @@
 	"monumentatcg.msg.turn": "[Turn %s] %s's turn.",
 	"monumentatcg.ui.turn": "[Turn %s] %s's %s Phase",
 	"monumentatcg.ui.cards_by_type": "Cards by Type:",
-	"monumentatcg.ui.cards_by_cost": "Cards by Cost:"
+	"monumentatcg.ui.cards_by_cost": "Cards by Cost:",
+	"monumentatcg.ui.cards_by_color": "Cards by color:"
 }

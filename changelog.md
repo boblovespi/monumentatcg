@@ -1,6 +1,7 @@
 ## 1.1.0
 
 - Added deck construction stats with cost and type histogram
+- Fix Wayland fractional scaling bug (hopefully)
 
 ## 1.0.1
 

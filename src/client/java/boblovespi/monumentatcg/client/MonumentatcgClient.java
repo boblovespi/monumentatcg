@@ -146,9 +146,13 @@ public class MonumentatcgClient implements ClientModInitializer
 
 		var typeCounts = cards.stream().collect(Collectors.groupingBy(Card::type, () -> new EnumMap<>(CardTypes.class), Collectors.counting()));
 		var costCounts = cards.stream().map(c -> c.cost().cost()).collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
+		var costColorCounts = cards.stream().map(Card::cost).collect(Collectors.groupingBy(CardCost::cost));
+		var colorCounts = cards.stream().map(c -> c.cost().color()).collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
 
 		var typeHisto = new Histo(typeCounts.entrySet().stream().map(e -> new HistoEntry(e.getKey().name, Math.toIntExact(e.getValue()), e.getKey().color)).toList());
-		var costHistoEntries = new ArrayList<HistoEntry>();
+
+		// cost histo builder
+		/*var costHistoEntries = new ArrayList<HistoEntry>();
 		for (int i = 0; i < 21; i++)
 		{
 			if (costCounts.isEmpty())
@@ -161,7 +165,47 @@ public class MonumentatcgClient implements ClientModInitializer
 			var costI = costCounts.remove(i);
 			costHistoEntries.add(new HistoEntry(i + "", Math.toIntExact(costI), 0xffffff));
 		}
-		var costHisto = new Histo(costHistoEntries);
+		var costHisto = new Histo(costHistoEntries);*/
+
+		// cost color histo builder
+		var costColorHistoEntries = new ArrayList<SplitHistoEntry>();
+		for (int i = 0; i < 21; i++)
+		{
+			if (costColorCounts.isEmpty())
+				break;
+			if (!costColorCounts.containsKey(i))
+			{
+				costColorHistoEntries.add(new SplitHistoEntry(i + "", 0, new int[] {0, 0, 0, 0, 0, 0, 0}));
+				continue;
+			}
+			var costI = costColorCounts.remove(i);
+			var nihilo = 0;
+			var fire = 0;
+			var water = 0;
+			var earth = 0;
+			var air = 0;
+			var light = 0;
+			var dark = 0;
+			for (var cost : costI)
+			{
+				nihilo += cost.nihilo();
+				fire += cost.fire();
+				water += cost.water();
+				earth += cost.earth();
+				air += cost.air();
+				light += cost.light();
+				dark += cost.dark();
+			}
+			if (i == 0)
+				nihilo += 1;
+
+			// push backwards because we render right to left
+			costColorHistoEntries.add(new SplitHistoEntry(i + "", costI.size(), new int[] {dark, light, air, earth, water, fire, nihilo}));
+		}
+		// colors backwards bc we render right to left
+		var costColorHisto = new SplitHisto(costColorHistoEntries, new int[] {0x800F97, 0xFCAD1A, 0xE8E2AE, 0x28A411, 0x24DCED, 0xED4A3B, 0xB9C2C2});
+
+		var colorHisto = new Histo(colorCounts.entrySet().stream().map(e -> new HistoEntry(e.getKey(), Math.toIntExact(e.getValue()), Card.color(e.getKey()))).toList());
 
 		// drawing
 		var containerAccessor = (AbstractContainerScreenAccessor) container;
@@ -180,14 +224,30 @@ public class MonumentatcgClient implements ClientModInitializer
 			graphics.drawString(font, msg, -textWidth - 4, 0, 0xffffff, true);
 			graphics.pose().translate(0, lineHeight, 0);
 			typeHisto.draw(graphics, font);
+			graphics.pose().translate(0, lineHeight * 4, 0);
 
 			// cost histo
-			graphics.pose().translate(0, lineHeight * 4, 0);
+			/*graphics.pose().translate(0, lineHeight * 4, 0);
 			msg = Component.translatable("monumentatcg.ui.cards_by_cost");
 			textWidth = font.width(msg);
 			graphics.drawString(font, msg, -textWidth - 4, 0, 0xffffff, true);
 			graphics.pose().translate(0, lineHeight, 0);
-			costHisto.draw(graphics, font);
+			costHisto.draw(graphics, font);*/
+
+			// cost color histo
+			msg = Component.translatable("monumentatcg.ui.cards_by_cost");
+			textWidth = font.width(msg);
+			graphics.drawString(font, msg, -textWidth - 4, 0, 0xffffff, true);
+			graphics.pose().translate(0, lineHeight, 0);
+			costColorHisto.draw(graphics, font, 4);
+			graphics.pose().translate(0, lineHeight * (costColorHistoEntries.size() + 1), 0);
+
+			// color histo
+			msg = Component.translatable("monumentatcg.ui.cards_by_color");
+			textWidth = font.width(msg);
+			graphics.drawString(font, msg, -textWidth - 4, 0, 0xffffff, true);
+			graphics.pose().translate(0, lineHeight, 0);
+			colorHisto.draw(graphics, font);
 		}
 		graphics.pose().popPose();
 	}
@@ -217,8 +277,8 @@ public class MonumentatcgClient implements ClientModInitializer
 		var linesRendered = 0;
 		var i = messageCount - scrollPos - 1;
 		var msgs = new ArrayList<FormattedCharSequence>();
-		var mouseX = minecraft.mouseHandler.xpos() * minecraft.getWindow().getGuiScaledWidth() / minecraft.getWindow().getWidth();
-		var mouseY = minecraft.mouseHandler.ypos() * minecraft.getWindow().getGuiScaledHeight() / minecraft.getWindow().getHeight();
+		var mouseX = minecraft.mouseHandler.xpos() * minecraft.getWindow().getGuiScaledWidth() / minecraft.getWindow().getScreenWidth();
+		var mouseY = minecraft.mouseHandler.ypos() * minecraft.getWindow().getGuiScaledHeight() / minecraft.getWindow().getScreenHeight();
 		// tooltip
 		var shouldShowTooltip = minecraft.screen instanceof ChatScreen;
 		var hover = (Style) null;
