@@ -5,7 +5,7 @@
 	
 	"name": "Monumenta Runestone Chat",
 	"description": "Adds a second log for Runestone (Monumenta TCG) actions so they don't fill up your chat.",
-	"authors": [],
+	"authors": ["boblovespi"],
 	"contact": {},
 	
 	"license": "GPL-3.0",
