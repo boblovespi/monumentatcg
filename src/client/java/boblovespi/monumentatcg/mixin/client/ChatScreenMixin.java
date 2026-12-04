@@ -1,6 +1,7 @@
 package boblovespi.monumentatcg.mixin.client;
 
 import boblovespi.monumentatcg.client.MonumentatcgClient;
+import boblovespi.monumentatcg.client.config.Config;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -22,7 +23,7 @@ public abstract class ChatScreenMixin extends Screen
 	private void onMouseScrolled(double mx, double my, double sx, double sy, CallbackInfoReturnable<Boolean> cir)
 	{
 		var fontLH = font.lineHeight;
-		if (mx >= width - MonumentatcgClient.WIDTH - MonumentatcgClient.INDENT && mx <= width && my >= height - MonumentatcgClient.MAX_LINES * fontLH - 40 && my <= height - 40)
+		if (mx >= width - Config.HANDLER.instance().width - MonumentatcgClient.INDENT && mx <= width && my >= height - Config.HANDLER.instance().maxLines * fontLH - 40 && my <= height - 40)
 		{
 			if (MonumentatcgClient.scroll(sy, hasShiftDown()))
 				cir.setReturnValue(true);

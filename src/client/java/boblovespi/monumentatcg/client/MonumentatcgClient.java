@@ -4,6 +4,7 @@ import boblovespi.monumentatcg.Monumentatcg;
 import boblovespi.monumentatcg.client.card.Card;
 import boblovespi.monumentatcg.client.card.CardCost;
 import boblovespi.monumentatcg.client.card.CardTypes;
+import boblovespi.monumentatcg.client.config.Config;
 import boblovespi.monumentatcg.mixin.client.AbstractContainerScreenAccessor;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
@@ -43,8 +44,6 @@ public class MonumentatcgClient implements ClientModInitializer
 	public static final Pattern GOES_FIRST_REGEX = Pattern.compile("(?<username>[A-Za-z0-9_]+) goes first\\.");
 	public static final Pattern SPECTATING_REGEX = Pattern.compile("You are now spectating (?<u1>[A-Za-z0-9_]+) vs (?<u2>[A-Za-z0-9_]+)\\.");
 	public static final Pattern COST_REGEX = Pattern.compile("[\u2460-\u24ff]+");
-	public static final int WIDTH = 260;
-	public static final int MAX_LINES = 32;
 	public static final int INDENT = 4;
 	private final HashMap<String, Game> games = new HashMap<>();
 	@Nullable
@@ -266,8 +265,10 @@ public class MonumentatcgClient implements ClientModInitializer
 		var font = minecraft.font;
 		var lineHeight = font.lineHeight;
 		// positions and margins and constants
+		var width = Config.HANDLER.instance().width;
+		var maxLines = Config.HANDLER.instance().maxLines;
 		var bottomMargin = 40;
-		var x = graphics.guiWidth() - WIDTH - INDENT;
+		var x = graphics.guiWidth() - width - INDENT;
 		var y = graphics.guiHeight() - bottomMargin;
 		var bgColor = (int) (minecraft.options.textBackgroundOpacity().get() * 255) << 24;
 		var messageCount = currentGame.messages.size();
@@ -283,32 +284,32 @@ public class MonumentatcgClient implements ClientModInitializer
 		var shouldShowTooltip = minecraft.screen instanceof ChatScreen;
 		var hover = (Style) null;
 		// loop until rendered enough lines
-		while (linesRendered < MAX_LINES)
+		while (linesRendered < maxLines)
 		{
 			if (msgs.isEmpty())
 			{
 				if (i < 0)
 					break;
-				msgs = new ArrayList<>(font.split(currentGame.messages.get(i), WIDTH));
+				msgs = new ArrayList<>(font.split(currentGame.messages.get(i), width));
 				i--;
 			}
 			var msg = msgs.remove(msgs.size() - 1);
 			var y1 = y - (linesRendered + 1) * lineHeight;
-			graphics.fill(x - INDENT, y1, x + WIDTH, y1 + lineHeight, bgColor);
+			graphics.fill(x - INDENT, y1, x + width, y1 + lineHeight, bgColor);
 			graphics.drawString(font, msg, x, y1, 0xffffff, true);
-			if (mouseY >= y1 && mouseY <= y1 + lineHeight && mouseX >= x && mouseX <= x + WIDTH)
+			if (mouseY >= y1 && mouseY <= y1 + lineHeight && mouseX >= x && mouseX <= x + width)
 				hover = font.getSplitter().componentStyleAtWidth(msg, (int) (mouseX - x));
 			linesRendered++;
 		}
 		// draw top margin
-		if (linesRendered > 0 && linesRendered < MAX_LINES)
+		if (linesRendered > 0 && linesRendered < maxLines)
 		{
 			var y1 = y - linesRendered * lineHeight;
-			graphics.fill(x - INDENT, y1 - 1, x + WIDTH, y1, bgColor);
+			graphics.fill(x - INDENT, y1 - 1, x + width, y1, bgColor);
 		}
 
 		// scroll bar
-		var viewportHeight = MAX_LINES * lineHeight;
+		var viewportHeight = maxLines * lineHeight;
 		if (maxScroll > 0)
 		{
 			var thumbHeight = 24 * viewportHeight / (messageCount + 20);
@@ -318,7 +319,7 @@ public class MonumentatcgClient implements ClientModInitializer
 		}
 
 		y = y - viewportHeight - lineHeight;
-		graphics.fill(x - INDENT, y - 1, x + WIDTH, y + lineHeight, bgColor);
+		graphics.fill(x - INDENT, y - 1, x + width, y + lineHeight, bgColor);
 		graphics.drawString(font, Component.translatable("monumentatcg.ui.turn", currentGame.turn, currentGame.player(), currentGame.phase()), x, y, 0xffffffff, true);
 
 		// tooltip
