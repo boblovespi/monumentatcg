@@ -169,7 +169,7 @@ public class MonumentatcgClient implements ClientModInitializer
 			{
 				var isP1 = username.equals(currentGame.p1);
 				if (currentGame.turn < turnnum || currentGame.isP1 != isP1)
-					currentGame.messages.add(Component.literal("[Turn %s] %s's turn.".formatted(turnnum, username)).withStyle(ChatFormatting.GRAY));
+					currentGame.messages.add(Component.translatable("monumentatcg.msg.turn", turnnum, username).withStyle(ChatFormatting.GRAY));
 				currentGame.turn = turnnum;
 				currentGame.turnPhase = phase;
 				currentGame.isP1 = isP1;
@@ -203,7 +203,7 @@ public class MonumentatcgClient implements ClientModInitializer
 		else if (msg.contains("You stopped spectating."))
 		{
 			if (currentGame != null)
-				currentGame.messages.add(Component.literal("Stopped spectating.").withStyle(ChatFormatting.DARK_GRAY));
+				currentGame.messages.add(Component.translatable("monumentatcg.msg.stopped_spectating").withStyle(ChatFormatting.DARK_GRAY));
 			currentGame = null;
 			scrollPos = 0;
 		}
